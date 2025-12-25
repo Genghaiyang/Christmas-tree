@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import * as THREE from 'three'
 import { useChristmasStore } from '../stores/christmasStore'
 
@@ -260,20 +260,32 @@ const animate = () => {
 
   // 雪花动画
   if (snowParticles && store.snowEnabled) {
-    const positions = snowParticles.geometry.attributes.position.array as Float32Array
-    const velocities = (snowParticles.geometry as any).velocities
+    const positionAttribute = snowParticles.geometry.attributes.position
+    if (positionAttribute) {
+      const positions = positionAttribute.array as Float32Array
+      const velocities = (snowParticles.geometry as any).velocities as number[]
+      const particleCount = Math.floor(positions.length / 3)
 
-    for (let i = 0; i < positions.length / 3; i++) {
-      positions[i * 3 + 1] -= velocities[i]
-      positions[i * 3] += Math.sin(Date.now() * 0.001 + i) * 0.01
+      for (let i = 0; i < particleCount; i++) {
+        const xIdx = i * 3
+        const yIdx = i * 3 + 1
+        const zIdx = i * 3 + 2
+        const velocity = velocities[i] ?? 0.02
+        
+        // 更新 Y 位置（下落）
+        positions[yIdx] = (positions[yIdx] as number) - velocity
+        // 更新 X 位置（飘动）
+        positions[xIdx] = (positions[xIdx] as number) + Math.sin(Date.now() * 0.001 + i) * 0.01
 
-      if (positions[i * 3 + 1] < 0) {
-        positions[i * 3 + 1] = 30
-        positions[i * 3] = (Math.random() - 0.5) * 40
-        positions[i * 3 + 2] = (Math.random() - 0.5) * 40
+        // 如果雪花落到地面以下，重置到顶部
+        if ((positions[yIdx] as number) < 0) {
+          positions[yIdx] = 30
+          positions[xIdx] = (Math.random() - 0.5) * 40
+          positions[zIdx] = (Math.random() - 0.5) * 40
+        }
       }
+      positionAttribute.needsUpdate = true
     }
-    snowParticles.geometry.attributes.position.needsUpdate = true
   }
 
   // 雪花可见性

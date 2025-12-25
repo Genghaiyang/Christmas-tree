@@ -1,11 +1,28 @@
 <script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useChristmasStore } from '../stores/christmasStore'
 
 const store = useChristmasStore()
+const isMobile = ref(false)
+
+// 检测是否为移动设备
+const checkMobile = () => {
+  isMobile.value = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+    || window.innerWidth < 768
+}
+
+onMounted(() => {
+  checkMobile()
+  window.addEventListener('resize', checkMobile)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', checkMobile)
+})
 </script>
 
 <template>
-  <div class="control-panel">
+  <div class="control-panel" v-if="!isMobile">
     <h3 class="panel-title">🎄 控制面板</h3>
     
     <div class="control-item">
